@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guna's Planet Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .control-panel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 15, 25, 0.9);
+            border: 1px solid rgba(100, 180, 255, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            color: #e0e8f0;
+            min-width: 280px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+        
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #70c0ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.3);
+            padding-bottom: 10px;
+        }
+        
+        .control-group {
+            margin-bottom: 18px;
+        }
+        
+        .control-label {
+            display: block;
+            font-size: 12px;
+            color: #90a8c0;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .control-value {
+            float: right;
+            color: #70c0ff;
+            font-weight: 500;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #1a2535, #2a3a50);
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #50a0ff, #3080e0);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(80, 160, 255, 0.5);
+            transition: transform 0.2s;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            margin-bottom: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #2080ff, #1060d0);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(32, 128, 255, 0.4);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(32, 128, 255, 0.6);
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .btn-mode {
+            flex: 1;
+            min-width: 70px;
+            padding: 10px 8px;
+            font-size: 11px;
+            background: rgba(40, 60, 80, 0.8);
+            color: #90a8c0;
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+        
+        .btn-mode.active {
+            background: linear-gradient(135deg, #2080ff, #1060d0);
+            color: #fff;
+            border-color: #50a0ff;
+        }
+        
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: #1a2535;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .toggle.active {
+            background: linear-gradient(135deg, #2080ff, #1060d0);
+        }
+        
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: #e0e8f0;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+        
+        .toggle.active::after {
+            transform: translateX(24px);
+        }
+        
+        .stats {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(100, 180, 255, 0.2);
+            font-size: 11px;
+            color: #607080;
+        }
+        
+        .legend {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(20, 30, 45, 0.8);
+            border-radius: 8px;
+        }
+        
+        .legend-title {
+            font-size: 11px;
+            color: #70c0ff;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        
+        .legend-gradient {
+            height: 12px;
+            border-radius: 6px;
+            margin-bottom: 5px;
+        }
+        
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: #607080;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <div class="control-panel">
+        <div class="panel-title">Charan The Generator</div>
+        
+        <div class="control-group">
+            <button class="btn btn-primary" id="regenerate">Generate New Graha</button>
+        </div>
+        
+        <div class="control-group">
+            <label class="control-label">
+                Terrain Roughness
+                <span class="control-value" id="roughness-value">0.50</span>
+            </label>
+            <input type="range" id="roughness" min="0.1" max="1.5" step="0.05" value="0.5">
+        </div>
+        
+        <div class="control-group">
+            <label class="control-label">
+                Sea Level
+                <span class="control-value" id="sealevel-value">0.40</span>
+            </label>
+            <input type="range" id="sealevel" min="0" max="1" step="0.02" value="0.4">
+        </div>
+        
+        <div class="control-group">
+            <label class="control-label">
+                Rotation Speed
+                <span class="control-value" id="rotation-value">0.20</span>
+            </label>
+            <input type="range" id="rotation" min="0" max="2" step="0.05" value="0.2">
+        </div>
+        
+        <div class="control-group">
+            <label class="control-label">Shading Mode</label>
+            <div class="btn-group">
+                <button class="btn btn-mode active" data-mode="height">Height</button>
+                <button class="btn btn-mode" data-mode="temperature">Temp</button>
+                <button class="btn btn-mode" data-mode="humidity">Humid</button>
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="toggle-group">
+                <label class="control-label" style="margin-bottom: 0">Day-Night Cycle</label>
+                <div class="toggle active" id="daynight-toggle"></div>
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="toggle-group">
+                <label class="control-label" style="margin-bottom: 0">Atmosphere</label>
+                <div class="toggle active" id="atmosphere-toggle"></div>
+            </div>
+        </div>
+        
+        <div class="legend" id="legend-container">
+            <div class="legend-title">Elevation</div>
+            <div class="legend-gradient" id="legend-gradient"></div>
+            <div class="legend-labels" id="legend-labels">
+                <span>Deep Ocean</span>
+                <span>Peaks</span>
+            </div>
+        </div>
+        
+        <div class="stats">
+            <div>Seed: <span id="seed-display">-</span></div>
+            <div>Vertices: <span id="vertex-count">-</span></div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        
+        // Simplex Noise Implementation
+        class SimplexNoise {
+            constructor(seed = Math.random()) {
+                this.p = new Uint8Array(256);
+                this.perm = new Uint8Array(512);
+                this.permMod12 = new Uint8Array(512);
+                
+                for (let i = 0; i < 256; i++) {
+                    this.p[i] = i;
+                }
+                
+                let n, q;
+                for (let i = 255; i > 0; i--) {
+                    seed = (seed * 16807) % 2147483647;
+                    n = seed % (i + 1);
+                    q = this.p[i];
+                    this.p[i] = this.p[n];
+                    this.p[n] = q;
+                }
+                
+                for (let i = 0; i < 512; i++) {
+                    this.perm[i] = this.p[i & 255];
+                    this.permMod12[i] = this.perm[i] % 12;
+                }
+            }
+            
+            noise3D(x, y, z) {
+                const F3 = 1/3, G3 = 1/6;
+                const grad3 = [
+                    [1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],
+                    [1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],
+                    [0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]
+                ];
+                
+                let n0, n1, n2, n3;
+                const s = (x + y + z) * F3;
+                const i = Math.floor(x + s);
+                const j = Math.floor(y + s);
+                const k = Math.floor(z + s);
+                const t = (i + j + k) * G3;
+                
+                const X0 = i - t, Y0 = j - t, Z0 = k - t;
+                const x0 = x - X0, y0 = y - Y0, z0 = z - Z0;
+                
+                let i1, j1, k1, i2, j2, k2;
+                if (x0 >= y0) {
+                    if (y0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=1; k2=0; }
+                    else if (x0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=0; k2=1; }
+                    else { i1=0; j1=0; k1=1; i2=1; j2=0; k2=1; }
+                } else {
+                    if (y0 < z0) { i1=0; j1=0; k1=1; i2=0; j2=1; k2=1; }
+                    else if (x0 < z0) { i1=0; j1=1; k1=0; i2=0; j2=1; k2=1; }
+                    else { i1=0; j1=1; k1=0; i2=1; j2=1; k2=0; }
+                }
+                
+                const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+                const x2 = x0 - i2 + 2*G3, y2 = y0 - j2 + 2*G3, z2 = z0 - k2 + 2*G3;
+                const x3 = x0 - 1 + 3*G3, y3 = y0 - 1 + 3*G3, z3 = z0 - 1 + 3*G3;
+                
+                const ii = i & 255, jj = j & 255, kk = k & 255;
+                
+                const dot = (g, x, y, z) => g[0]*x + g[1]*y + g[2]*z;
+                
+                let t0 = 0.6 - x0*x0 - y0*y0 - z0*z0;
+                n0 = t0 < 0 ? 0 : (t0 *= t0, t0 * t0 * dot(grad3[this.permMod12[ii + this.perm[jj + this.perm[kk]]]], x0, y0, z0));
+                
+                let t1 = 0.6 - x1*x1 - y1*y1 - z1*z1;
+                n1 = t1 < 0 ? 0 : (t1 *= t1, t1 * t1 * dot(grad3[this.permMod12[ii + i1 + this.perm[jj + j1 + this.perm[kk + k1]]]], x1, y1, z1));
+                
+                let t2 = 0.6 - x2*x2 - y2*y2 - z2*z2;
+                n2 = t2 < 0 ? 0 : (t2 *= t2, t2 * t2 * dot(grad3[this.permMod12[ii + i2 + this.perm[jj + j2 + this.perm[kk + k2]]]], x2, y2, z2));
+                
+                let t3 = 0.6 - x3*x3 - y3*y3 - z3*z3;
+                n3 = t3 < 0 ? 0 : (t3 *= t3, t3 * t3 * dot(grad3[this.permMod12[ii + 1 + this.perm[jj + 1 + this.perm[kk + 1]]]], x3, y3, z3));
+                
+                return 32 * (n0 + n1 + n2 + n3);
+            }
+            
+            fbm(x, y, z, octaves = 6, lacunarity = 2, persistence = 0.5) {
+                let value = 0, amplitude = 1, frequency = 1, maxValue = 0;
+                for (let i = 0; i < octaves; i++) {
+                    value += amplitude * this.noise3D(x * frequency, y * frequency, z * frequency);
+                    maxValue += amplitude;
+                    amplitude *= persistence;
+                    frequency *= lacunarity;
+                }
+                return value / maxValue;
+            }
+        }
+        
+        // Scene setup
+        let scene, camera, renderer, controls;
+        let planet, atmosphere, sunLight, ambientLight;
+        let simplex;
+        let currentSeed = Math.random() * 10000;
+        
+        // Parameters
+        let params = {
+            roughness: 0.5,
+            seaLevel: 0.4,
+            rotationSpeed: 0.2,
+            shadingMode: 'height',
+            dayNightEnabled: true,
+            atmosphereEnabled: true,
+            time: 0
+        };
+        
+        // Original positions for terrain generation
+        let originalPositions = null;
+        
+        function init() {
+            scene = new THREE.Scene();
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 4);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 2;
+            controls.maxDistance = 10;
+            
+            // Starfield background
+            createStarfield();
+            
+            // Lighting
+            sunLight = new THREE.DirectionalLight(0xfff0e0, 2);
+            sunLight.position.set(5, 3, 5);
+            scene.add(sunLight);
+            
+            ambientLight = new THREE.AmbientLight(0x1a2040, 0.3);
+            scene.add(ambientLight);
+            
+            // Create planet
+            generatePlanet();
+            
+            // Event listeners
+            setupEventListeners();
+            
+            animate();
+        }
+        
+        function createStarfield() {
+            const starsGeometry = new THREE.BufferGeometry();
+            const starCount = 5000;
+            const positions = new Float32Array(starCount * 3);
+            const colors = new Float32Array(starCount * 3);
+            const sizes = new Float32Array(starCount);
+            
+            for (let i = 0; i < starCount; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const r = 50 + Math.random() * 50;
+                
+                positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                positions[i * 3 + 2] = r * Math.cos(phi);
+                
+                const colorTemp = Math.random();
+                if (colorTemp > 0.9) {
+                    colors[i * 3] = 1; colors[i * 3 + 1] = 0.8; colors[i * 3 + 2] = 0.6;
+                } else if (colorTemp > 0.7) {
+                    colors[i * 3] = 0.8; colors[i * 3 + 1] = 0.9; colors[i * 3 + 2] = 1;
+                } else {
+                    colors[i * 3] = 1; colors[i * 3 + 1] = 1; colors[i * 3 + 2] = 1;
+                }
+                
+                sizes[i] = 0.5 + Math.random() * 1.5;
+            }
+            
+            starsGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            starsGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            starsGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            
+            const starsMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 }
+                },
+                vertexShader: `
+                    attribute float size;
+                    varying vec3 vColor;
+                    uniform float uTime;
+                    void main() {
+                        vColor = color;
+                        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                        float twinkle = sin(uTime * 2.0 + position.x * 10.0) * 0.3 + 0.7;
+                        gl_PointSize = size * twinkle * (300.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vColor;
+                    void main() {
+                        float dist = length(gl_PointCoord - vec2(0.5));
+                        if (dist > 0.5) discard;
+                        float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+                        gl_FragColor = vec4(vColor, alpha);
+                    }
+                `,
+                transparent: true,
+                vertexColors: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            
+            const stars = new THREE.Points(starsGeometry, starsMaterial);
+            stars.name = 'starfield';
+            scene.add(stars);
+        }
+        
+        function generatePlanet() {
+            // Remove existing planet and atmosphere
+            if (planet) {
+                scene.remove(planet);
+                planet.geometry.dispose();
+                planet.material.dispose();
+            }
+            if (atmosphere) {
+                scene.remove(atmosphere);
+                atmosphere.geometry.dispose();
+                atmosphere.material.dispose();
+            }
+            
+            simplex = new SimplexNoise(currentSeed);
+            document.getElementById('seed-display').textContent = Math.floor(currentSeed);
+            
+            // Create icosahedron geometry with high detail
+            const geometry = new THREE.IcosahedronGeometry(1, 64);
+            
+            document.getElementById('vertex-count').textContent = geometry.attributes.position.count.toLocaleString();
+            
+            // Store original positions
+            originalPositions = new Float32Array(geometry.attributes.position.array);
+            
+            // Apply terrain displacement
+            applyTerrain(geometry);
+            
+            // Create planet material with custom shader
+            const material = createPlanetMaterial();
+            
+            planet = new THREE.Mesh(geometry, material);
+            scene.add(planet);
+            
+            // Create atmosphere
+            createAtmosphere();
+        }
+        
+        function applyTerrain(geometry) {
+            const positions = geometry.attributes.position.array;
+            const colors = new Float32Array(positions.length);
+            const normals = new Float32Array(positions.length);
+            
+            // First pass: calculate displaced positions
+            for (let i = 0; i < positions.length; i += 3) {
+                const ox = originalPositions[i];
+                const oy = originalPositions[i + 1];
+                const oz = originalPositions[i + 2];
+                
+                // Normalize to get direction
+                const len = Math.sqrt(ox * ox + oy * oy + oz * oz);
+                const nx = ox / len;
+                const ny = oy / len;
+                const nz = oz / len;
+                
+                // Multi-octave noise for terrain
+                let elevation = 0;
+                elevation += simplex.fbm(nx * 2, ny * 2, nz * 2, 6, 2, 0.5) * params.roughness;
+                elevation += simplex.fbm(nx * 4 + 100, ny * 4, nz * 4, 4, 2, 0.5) * params.roughness * 0.3;
+                
+                // Add some ridged noise for mountains
+                let ridged = 1 - Math.abs(simplex.fbm(nx * 3, ny * 3, nz * 3, 4, 2, 0.5));
+                ridged = ridged * ridged;
+                elevation += ridged * params.roughness * 0.4;
+                
+                // Clamp elevation
+                elevation = Math.max(-0.5, Math.min(0.5, elevation));
+                
+                // Apply elevation
+                const newLen = 1 + elevation * 0.15;
+                positions[i] = nx * newLen;
+                positions[i + 1] = ny * newLen;
+                positions[i + 2] = nz * newLen;
+                
+                // Store data for coloring
+                colors[i] = elevation;
+                colors[i + 1] = Math.abs(ny); // Latitude for temperature
+                colors[i + 2] = simplex.fbm(nx * 3 + 200, ny * 3, nz * 3, 3, 2, 0.5); // Humidity variation
+            }
+            
+            // Calculate normals
+            geometry.computeVertexNormals();
+            
+            // Store additional attributes
+            geometry.setAttribute('aElevation', new THREE.BufferAttribute(colors, 3));
+        }
+        
+        function createPlanetMaterial() {
+            return new THREE.ShaderMaterial({
+                uniforms: {
+                    uSunPosition: { value: new THREE.Vector3(5, 3, 5) },
+                    uSeaLevel: { value: params.seaLevel },
+                    uShadingMode: { value: 0 },
+                    uTime: { value: 0 }
+                },
+                vertexShader: `
+                    attribute vec3 aElevation;
+                    
+                    varying vec3 vNormal;
+                    varying vec3 vPosition;
+                    varying vec3 vWorldPosition;
+                    varying vec3 vElevation;
+                    
+                    void main() {
+                        vNormal = normalize(normalMatrix * normal);
+                        vPosition = position;
+                        vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+                        vElevation = aElevation;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 uSunPosition;
+                    uniform float uSeaLevel;
+                    uniform int uShadingMode;
+                    uniform float uTime;
+                    
+                    varying vec3 vNormal;
+                    varying vec3 vPosition;
+                    varying vec3 vWorldPosition;
+                    varying vec3 vElevation;
+                    
+                    vec3 heightColor(float e) {
+                        float sea = uSeaLevel - 0.5;
+                        
+                        if (e < sea - 0.1) {
+                            // Deep ocean
+                            return mix(vec3(0.02, 0.05, 0.15), vec3(0.05, 0.15, 0.35), (e + 0.5) / (sea - 0.1 + 0.5));
+                        } else if (e < sea) {
+                            // Shallow water
+                            return mix(vec3(0.05, 0.15, 0.35), vec3(0.1, 0.35, 0.5), (e - (sea - 0.1)) / 0.1);
+                        } else if (e < sea + 0.05) {
+                            // Beach
+                            return mix(vec3(0.76, 0.7, 0.5), vec3(0.5, 0.6, 0.3), (e - sea) / 0.05);
+                        } else if (e < sea + 0.2) {
+                            // Grassland
+                            return mix(vec3(0.5, 0.6, 0.3), vec3(0.2, 0.45, 0.2), (e - sea - 0.05) / 0.15);
+                        } else if (e < sea + 0.35) {
+                            // Forest
+                            return mix(vec3(0.2, 0.45, 0.2), vec3(0.15, 0.35, 0.15), (e - sea - 0.2) / 0.15);
+                        } else if (e < sea + 0.45) {
+                            // Mountain rock
+                            return mix(vec3(0.15, 0.35, 0.15), vec3(0.4, 0.35, 0.3), (e - sea - 0.35) / 0.1);
+                        } else {
+                            // Snow caps
+                            return mix(vec3(0.4, 0.35, 0.3), vec3(0.95, 0.95, 1.0), clamp((e - sea - 0.45) / 0.1, 0.0, 1.0));
+                        }
+                    }
+                    
+                    vec3 temperatureColor(float latitude, float elevation) {
+                        // Base temperature from latitude (equator hot, poles cold)
+                        float baseTemp = 1.0 - latitude * 2.0;
+                        // Reduce with elevation
+                        float temp = baseTemp - elevation * 0.8;
+                        temp = clamp(temp, 0.0, 1.0);
+                        
+                        // Cold (blue) -> Cool (green) -> Warm (yellow) -> Hot (red)
+                        if (temp < 0.25) {
+                            return mix(vec3(0.9, 0.95, 1.0), vec3(0.3, 0.5, 0.8), temp / 0.25);
+                        } else if (temp < 0.5) {
+                            return mix(vec3(0.3, 0.5, 0.8), vec3(0.3, 0.7, 0.4), (temp - 0.25) / 0.25);
+                        } else if (temp < 0.75) {
+                            return mix(vec3(0.3, 0.7, 0.4), vec3(0.9, 0.85, 0.3), (temp - 0.5) / 0.25);
+                        } else {
+                            return mix(vec3(0.9, 0.85, 0.3), vec3(0.9, 0.3, 0.2), (temp - 0.75) / 0.25);
+                        }
+                    }
+                    
+                    vec3 humidityColor(float humidity, float elevation) {
+                        float sea = uSeaLevel - 0.5;
+                        
+                        // Under water
+                        if (elevation < sea) {
+                            return mix(vec3(0.02, 0.08, 0.2), vec3(0.1, 0.25, 0.4), (elevation + 0.5) / (sea + 0.5));
+                        }
+                        
+                        // Dry (brown/tan) -> Humid (green)
+                        humidity = humidity * 0.5 + 0.25;
+                        
+                        if (humidity < 0.33) {
+                            return mix(vec3(0.85, 0.75, 0.55), vec3(0.75, 0.65, 0.4), humidity / 0.33);
+                        } else if (humidity < 0.66) {
+                            return mix(vec3(0.75, 0.65, 0.4), vec3(0.4, 0.55, 0.3), (humidity - 0.33) / 0.33);
+                        } else {
+                            return mix(vec3(0.4, 0.55, 0.3), vec3(0.15, 0.4, 0.2), (humidity - 0.66) / 0.34);
+                        }
+                    }
+                    
+                    void main() {
+                        float elevation = vElevation.x;
+                        float latitude = vElevation.y;
+                        float humidity = vElevation.z;
+                        
+                        vec3 baseColor;
+                        if (uShadingMode == 0) {
+                            baseColor = heightColor(elevation);
+                        } else if (uShadingMode == 1) {
+                            baseColor = temperatureColor(latitude, elevation);
+                        } else {
+                            baseColor = humidityColor(humidity, elevation);
+                        }
+                        
+                        // Lighting
+                        vec3 lightDir = normalize(uSunPosition);
+                        float NdotL = dot(vNormal, lightDir);
+                        float diffuse = max(NdotL, 0.0);
+                        
+                        // Ambient
+                        vec3 ambient = vec3(0.08, 0.1, 0.15);
+                        
+                        // Night side glow (city lights simulation)
+                        vec3 nightGlow = vec3(0.0);
+                        if (NdotL < 0.0) {
+                            float nightIntensity = pow(max(-NdotL, 0.0), 2.0) * 0.15;
+                            nightGlow = vec3(1.0, 0.9, 0.6) * nightIntensity;
+                        }
+                        
+                        // Terminator softening
+                        float terminator = smoothstep(-0.1, 0.2, NdotL);
+                        
+                        vec3 finalColor = baseColor * (ambient + diffuse * 0.9) + nightGlow;
+                        
+                        // Specular for water
+                        float sea = uSeaLevel - 0.5;
+                        if (elevation < sea) {
+                            vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+                            vec3 halfDir = normalize(lightDir + viewDir);
+                            float spec = pow(max(dot(vNormal, halfDir), 0.0), 64.0);
+                            finalColor += vec3(1.0, 0.95, 0.9) * spec * 0.5 * terminator;
+                        }
+                        
+                        gl_FragColor = vec4(finalColor, 1.0);
+                    }
+                `
+            });
+        }
+        
+        function createAtmosphere() {
+            const geometry = new THREE.IcosahedronGeometry(1.12, 32);
+            
+            const material = new THREE.ShaderMaterial({
+                uniforms: {
+                    uSunPosition: { value: new THREE.Vector3(5, 3, 5) }
+                },
+                vertexShader: `
+                    varying vec3 vNormal;
+                    varying vec3 vWorldPosition;
+                    
+                    void main() {
+                        vNormal = normalize(normalMatrix * normal);
+                        vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 uSunPosition;
+                    
+                    varying vec3 vNormal;
+                    varying vec3 vWorldPosition;
+                    
+                    void main() {
+                        vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+                        vec3 lightDir = normalize(uSunPosition);
+                        
+                        // Fresnel effect
+                        float fresnel = pow(1.0 - max(dot(viewDir, vNormal), 0.0), 3.0);
+                        
+                        // Lighting influence
+                        float NdotL = dot(vNormal, lightDir);
+                        float lightInfluence = smoothstep(-0.5, 0.5, NdotL);
+                        
+                        // Atmosphere color (blue sky gradient)
+                        vec3 dayColor = vec3(0.3, 0.6, 1.0);
+                        vec3 sunsetColor = vec3(1.0, 0.5, 0.2);
+                        vec3 nightColor = vec3(0.05, 0.1, 0.2);
+                        
+                        // Blend colors based on light angle
+                        float sunsetFactor = smoothstep(-0.3, 0.1, NdotL) * smoothstep(0.5, 0.1, NdotL);
+                        vec3 atmosphereColor = mix(nightColor, dayColor, lightInfluence);
+                        atmosphereColor = mix(atmosphereColor, sunsetColor, sunsetFactor * 0.5);
+                        
+                        float alpha = fresnel * 0.6 * (lightInfluence * 0.7 + 0.3);
+                        
+                        gl_FragColor = vec4(atmosphereColor, alpha);
+                    }
+                `,
+                transparent: true,
+                side: THREE.BackSide,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            
+            atmosphere = new THREE.Mesh(geometry, material);
+            atmosphere.visible = params.atmosphereEnabled;
+            scene.add(atmosphere);
+        }
+        
+        function updateTerrain() {
+            if (!planet || !originalPositions) return;
+            
+            const positions = planet.geometry.attributes.position.array;
+            const elevations = planet.geometry.attributes.aElevation.array;
+            
+            for (let i = 0; i < positions.length; i += 3) {
+                const ox = originalPositions[i];
+                const oy = originalPositions[i + 1];
+                const oz = originalPositions[i + 2];
+                
+                const len = Math.sqrt(ox * ox + oy * oy + oz * oz);
+                const nx = ox / len;
+                const ny = oy / len;
+                const nz = oz / len;
+                
+                let elevation = 0;
+                elevation += simplex.fbm(nx * 2, ny * 2, nz * 2, 6, 2, 0.5) * params.roughness;
+                elevation += simplex.fbm(nx * 4 + 100, ny * 4, nz * 4, 4, 2, 0.5) * params.roughness * 0.3;
+                
+                let ridged = 1 - Math.abs(simplex.fbm(nx * 3, ny * 3, nz * 3, 4, 2, 0.5));
+                ridged = ridged * ridged;
+                elevation += ridged * params.roughness * 0.4;
+                
+                elevation = Math.max(-0.5, Math.min(0.5, elevation));
+                
+                const newLen = 1 + elevation * 0.15;
+                positions[i] = nx * newLen;
+                positions[i + 1] = ny * newLen;
+                positions[i + 2] = nz * newLen;
+                
+                elevations[i] = elevation;
+            }
+            
+            planet.geometry.attributes.position.needsUpdate = true;
+            planet.geometry.attributes.aElevation.needsUpdate = true;
+            planet.geometry.computeVertexNormals();
+        }
+        
+        function updateLegend() {
+            const container = document.getElementById('legend-container');
+            const gradient = document.getElementById('legend-gradient');
+            const labels = document.getElementById('legend-labels');
+            
+            if (params.shadingMode === 'height') {
+                container.querySelector('.legend-title').textContent = 'Elevation';
+                gradient.style.background = 'linear-gradient(90deg, #0a1933, #1a5788, #c4b280, #4a7c2d, #2d5a1a, #6a5952, #f0f0ff)';
+                labels.innerHTML = '<span>Deep Ocean</span><span>Peaks</span>';
+            } else if (params.shadingMode === 'temperature') {
+                container.querySelector('.legend-title').textContent = 'Temperature';
+                gradient.style.background = 'linear-gradient(90deg, #e0f0ff, #4d80c0, #4db066, #e6d94d, #e64d33)';
+                labels.innerHTML = '<span>Cold</span><span>Hot</span>';
+            } else {
+                container.querySelector('.legend-title').textContent = 'Humidity';
+                gradient.style.background = 'linear-gradient(90deg, #d9bf8c, #bf9e66, #668c4d, #3d6a33)';
+                labels.innerHTML = '<span>Arid</span><span>Humid</span>';
+            }
+        }
+        
+        function setupEventListeners() {
+            // Regenerate button
+            document.getElementById('regenerate').addEventListener('click', () => {
+                currentSeed = Math.random() * 10000;
+                generatePlanet();
+            });
+            
+            // Roughness slider
+            document.getElementById('roughness').addEventListener('input', (e) => {
+                params.roughness = parseFloat(e.target.value);
+                document.getElementById('roughness-value').textContent = params.roughness.toFixed(2);
+                updateTerrain();
+            });
+            
+            // Sea level slider
+            document.getElementById('sealevel').addEventListener('input', (e) => {
+                params.seaLevel = parseFloat(e.target.value);
+                document.getElementById('sealevel-value').textContent = params.seaLevel.toFixed(2);
+                if (planet) {
+                    planet.material.uniforms.uSeaLevel.value = params.seaLevel;
+                }
+            });
+            
+            // Rotation slider
+            document.getElementById('rotation').addEventListener('input', (e) => {
+                params.rotationSpeed = parseFloat(e.target.value);
+                document.getElementById('rotation-value').textContent = params.rotationSpeed.toFixed(2);
+            });
+            
+            // Shading mode buttons
+            document.querySelectorAll('.btn-mode').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.btn-mode').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    params.shadingMode = btn.dataset.mode;
+                    
+                    if (planet) {
+                        const modes = { height: 0, temperature: 1, humidity: 2 };
+                        planet.material.uniforms.uShadingMode.value = modes[params.shadingMode];
+                    }
+                    updateLegend();
+                });
+            });
+            
+            // Day-night toggle
+            document.getElementById('daynight-toggle').addEventListener('click', (e) => {
+                params.dayNightEnabled = !params.dayNightEnabled;
+                e.target.classList.toggle('active', params.dayNightEnabled);
+            });
+            
+            // Atmosphere toggle
+            document.getElementById('atmosphere-toggle').addEventListener('click', (e) => {
+                params.atmosphereEnabled = !params.atmosphereEnabled;
+                e.target.classList.toggle('active', params.atmosphereEnabled);
+                if (atmosphere) {
+                    atmosphere.visible = params.atmosphereEnabled;
+                }
+            });
+            
+            // Window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            params.time += 0.016;
+            
+            // Rotate planet
+            if (planet) {
+                planet.rotation.y += params.rotationSpeed * 0.01;
+            }
+            if (atmosphere) {
+                atmosphere.rotation.y = planet ? planet.rotation.y : 0;
+            }
+            
+            // Day-night cycle (sun rotation)
+            if (params.dayNightEnabled) {
+                const sunAngle = params.time * 0.3;
+                sunLight.position.set(
+                    Math.cos(sunAngle) * 5,
+                    Math.sin(sunAngle * 0.3) * 2,
+                    Math.sin(sunAngle) * 5
+                );
+                
+                if (planet) {
+                    planet.material.uniforms.uSunPosition.value.copy(sunLight.position);
+                }
+                if (atmosphere) {
+                    atmosphere.material.uniforms.uSunPosition.value.copy(sunLight.position);
+                }
+            }
+            
+            // Update starfield
+            const starfield = scene.getObjectByName('starfield');
+            if (starfield) {
+                starfield.material.uniforms.uTime.value = params.time;
+                starfield.rotation.y += 0.0001;
+            }
+            
+            // Update planet shader time
+            if (planet) {
+                planet.material.uniforms.uTime.value = params.time;
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        init();
+    </script>
+</body>
+</html>
